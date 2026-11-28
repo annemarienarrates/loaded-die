@@ -17,7 +17,7 @@ export const CONFIG = {
   },
   movement: {
     /** Seconds per single edge-tumble during normal movement. Lower = faster walking. */
-    normalTumbleTime: 0.2,
+    normalTumbleTime: 0.15,
     /** Seconds the stop-and-flick-upright takes. */
     flickTime: 0.26,
     flickHopHeight: 0.55,
