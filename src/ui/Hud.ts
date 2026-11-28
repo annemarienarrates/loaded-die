@@ -15,6 +15,8 @@ export class Hud {
   private readonly dodgeBar: HTMLElement;
   private readonly toastEl: HTMLElement;
   private readonly debugEl: HTMLElement;
+  private readonly waveEl: HTMLElement;
+  private readonly droidsEl: HTMLElement;
   private toastTimer = 0;
   private lastActive = -1;
 
@@ -32,6 +34,7 @@ export class Hud {
         <div class="faces"></div>
         <div class="dodge"><span>DODGE</span><div class="bar"><i></i></div></div>
       </div>
+      <div class="hud-tr"><div class="wave"></div><div class="droids"></div></div>
       <div class="toast"></div>
       <div class="hud-br"></div>`;
     root.appendChild(this.el);
@@ -49,6 +52,13 @@ export class Hud {
     this.dodgeBar = this.el.querySelector('.dodge i')!;
     this.toastEl = this.el.querySelector('.toast')!;
     this.debugEl = this.el.querySelector('.hud-br')!;
+    this.waveEl = this.el.querySelector('.wave')!;
+    this.droidsEl = this.el.querySelector('.droids')!;
+  }
+
+  setEncounter(wave: string, droids: string) {
+    this.waveEl.textContent = wave;
+    this.droidsEl.textContent = droids;
   }
 
   set visible(v: boolean) {

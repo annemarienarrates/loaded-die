@@ -53,10 +53,56 @@ export const CONFIG = {
     dissolveTime: 2.4,
     returnToMenuDelay: 1.2,
   },
-  debugHazard: {
-    /** TEMP test turret used only in the Stage 1 arena. */
-    fireInterval: 2.2,
-    telegraphTime: 0.9,
-    projectileSpeed: 9,
+  player: {
+    /** Invulnerability after losing a face, so one burst can't strip several faces at once. */
+    hitInvulnerability: 0.8,
+  },
+  sword: {
+    /** Damage = active attack number × multiplier. */
+    meleeMultiplier: 1,
+    rangedMultiplier: 1,
+    meleeCooldown: 0.38,
+    meleeRange: 2.7,
+    /** Total swing arc in degrees. */
+    meleeArc: 150,
+    meleeSwingTime: 0.16,
+    rangedCooldown: 0.45,
+    rangedSpeed: 20,
+    rangedLifetime: 1.1,
+    rangedRadius: 0.4,
+  },
+  /** TEMP enemy stats. All droids live here so balancing never touches behaviour code. */
+  enemies: {
+    hunter: {
+      health: 30,
+      radius: 0.6,
+      speed: 3.4,
+      attackRange: 3.6,
+      windup: 0.6,
+      lungeTime: 0.28,
+      lungeSpeed: 15,
+      recover: 0.8,
+    },
+    turret: {
+      health: 40,
+      radius: 0.85,
+      fireInterval: 2.6,
+      telegraph: 0.9,
+      boltSpeed: 10,
+      boltRadius: 0.25,
+    },
+    brute: {
+      health: 95,
+      radius: 1.15,
+      speed: 1.7,
+      attackRange: 2.8,
+      windup: 1.05,
+      slamRadius: 3.4,
+      recover: 1.3,
+    },
+    spawnTime: 0.8,
+  },
+  encounter: {
+    pauseBetweenWaves: 1.4,
   },
 } as const;

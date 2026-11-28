@@ -58,3 +58,10 @@ canvas { display: block; }
 }
 .menu button:hover, .menu button:focus { border-color: var(--gold); color: var(--gold); outline: none; }
 .menu .stage { margin-top: 40px; font-size: 12px; color: #5a5560; letter-spacing: .1em; }
+
+.hud-tr { position: absolute; top: 18px; right: 22px; text-align: right; }
+.hud-tr .wave { font-size: 15px; letter-spacing: .3em; }
+.hud-tr .droids { font-size: 13px; letter-spacing: .2em; color: #a79f90; margin-top: 4px; }
+.dmg-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.dmg { position: absolute; left: 0; top: 0; font: 600 26px var(--serif); color: var(--gold); text-shadow: 0 0 8px #000, 0 0 2px #000; will-change: transform; }
+.dmg.big { font-size: 36px; color: #fff2c0; }

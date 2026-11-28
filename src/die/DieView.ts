@@ -168,6 +168,11 @@ export class DieView {
     if (pulse) this.activePulse = 1;
   }
 
+  /** Flicker while briefly invulnerable after a hit. */
+  setBlink(on: boolean) {
+    this.shakeGroup.visible = !on || Math.floor(this.time * 18) % 2 === 0;
+  }
+
   pulseActive() {
     this.activePulse = 1;
   }
