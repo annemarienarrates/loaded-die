@@ -8,8 +8,8 @@ import { D20_FACES, FACE_COUNT } from './d20';
  *
  * Rules (spec §3, §4 + design decisions):
  *  - 20 faces = 20 health. Each enemy hit destroys exactly one face: the ACTIVE face.
- *  - After the active face is destroyed, the attack number drops to the LOWEST
- *    surviving face's number.
+ *  - After the active face is destroyed, the die "re-rolls": a random surviving
+ *    face becomes active (uniform odds).
  *  - Normal movement never changes the active face (handled by the controller simply
  *    never calling into here while walking).
  *  - A dodge that lands with an intact face on top makes that face active;
@@ -28,7 +28,11 @@ export class DieState {
   private _active: number;
   private listeners: ((e: DieEvent) => void)[] = [];
 
-  constructor(startActiveFace: number) {
+  constructor(
+    startActiveFace: number,
+    /** Injectable for deterministic tests. Returns [0, 1). */
+    private readonly rng: () => number = Math.random,
+  ) {
     this._active = startActiveFace;
   }
 
@@ -70,6 +74,7 @@ export class DieState {
 
   /**
    * An enemy hit. Destroys the active face regardless of the attack's damage value.
+   * The die then re-rolls onto a random surviving face.
    * Returns the destroyed face index, or null if already dead.
    */
   takeHit(): number | null {
@@ -78,14 +83,14 @@ export class DieState {
     this.intact[destroyed] = false;
     this.lost.push(destroyed);
 
-    const lowest = this.lowestSurvivingFace();
-    this.emit({ type: 'faceDestroyed', face: destroyed, newActive: lowest });
-    if (lowest === null) {
+    const rolled = this.randomSurvivingFace();
+    this.emit({ type: 'faceDestroyed', face: destroyed, newActive: rolled });
+    if (rolled === null) {
       this.emit({ type: 'died' });
       return destroyed;
     }
-    this._active = lowest;
-    this.emit({ type: 'activeChanged', from: destroyed, to: lowest, cause: 'damage' });
+    this._active = rolled;
+    this.emit({ type: 'activeChanged', from: destroyed, to: rolled, cause: 'damage' });
     return destroyed;
   }
 
@@ -114,11 +119,9 @@ export class DieState {
     return restored;
   }
 
-  private lowestSurvivingFace(): number | null {
-    let best: number | null = null;
-    for (const f of D20_FACES) {
-      if (this.intact[f.index] && (best === null || f.number < D20_FACES[best].number)) best = f.index;
-    }
-    return best;
+  private randomSurvivingFace(): number | null {
+    const alive = D20_FACES.filter((f) => this.intact[f.index]).map((f) => f.index);
+    if (alive.length === 0) return null;
+    return alive[Math.min(alive.length - 1, Math.floor(this.rng() * alive.length))];
   }
 }

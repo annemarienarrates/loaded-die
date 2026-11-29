@@ -16,6 +16,13 @@ export class Hud {
   private readonly toastEl: HTMLElement;
   private readonly debugEl: HTMLElement;
   private readonly waveEl: HTMLElement;
+  private readonly pipsEl: HTMLElement;
+  private readonly roomEl: HTMLElement;
+  private readonly abilityEl: HTMLElement;
+  private readonly bossEl: HTMLElement;
+  private readonly promptEl: HTMLElement;
+  private bossLag = 1;
+  private shownPips = 0;
   private readonly droidsEl: HTMLElement;
   private toastTimer = 0;
   private lastActive = -1;
@@ -34,7 +41,15 @@ export class Hud {
         <div class="faces"></div>
         <div class="dodge"><span>DODGE</span><div class="bar"><i></i></div></div>
       </div>
-      <div class="hud-tr"><div class="wave"></div><div class="droids"></div></div>
+      <div class="hud-tr">
+        <div class="pips">◆ <span>0</span> <small>PIPS</small></div>
+        <div class="room"></div>
+        <div class="wave"></div>
+        <div class="droids"></div>
+        <div class="ability"><span>SHOCKWAVE</span><div class="bar"><i></i></div></div>
+      </div>
+      <div class="bossbar"><div class="bname"></div><div class="btrack"><i class="blag"></i><i class="bfill"></i></div></div>
+      <div class="prompt"></div>
       <div class="toast"></div>
       <div class="hud-br"></div>`;
     root.appendChild(this.el);
@@ -54,6 +69,47 @@ export class Hud {
     this.debugEl = this.el.querySelector('.hud-br')!;
     this.waveEl = this.el.querySelector('.wave')!;
     this.droidsEl = this.el.querySelector('.droids')!;
+    this.pipsEl = this.el.querySelector('.pips span')!;
+    this.roomEl = this.el.querySelector('.room')!;
+    this.abilityEl = this.el.querySelector('.ability')!;
+    this.bossEl = this.el.querySelector('.bossbar')!;
+    this.promptEl = this.el.querySelector('.prompt')!;
+  }
+
+  setRoom(text: string) {
+    this.roomEl.textContent = text;
+  }
+
+  setPips(n: number, dt: number) {
+    // Count up quickly so pickups feel like income.
+    this.shownPips += (n - this.shownPips) * Math.min(1, dt * 12);
+    if (Math.abs(n - this.shownPips) < 0.5) this.shownPips = n;
+    this.pipsEl.textContent = String(Math.round(this.shownPips));
+  }
+
+  setPrompt(html: string | null) {
+    this.promptEl.innerHTML = html ?? '';
+    this.promptEl.classList.toggle('show', !!html);
+  }
+
+  /** null hides the ability meter (not unlocked). 0 = ready, 1 = just used. */
+  setAbility(cooldown: number | null) {
+    this.abilityEl.style.display = cooldown === null ? 'none' : '';
+    if (cooldown === null) return;
+    (this.abilityEl.querySelector('i') as HTMLElement).style.width = `${(1 - cooldown) * 100}%`;
+    this.abilityEl.classList.toggle('ready', cooldown <= 0);
+  }
+
+  setBoss(name: string | null, frac: number, dt: number) {
+    this.bossEl.classList.toggle('show', name !== null);
+    if (name === null) {
+      this.bossLag = 1;
+      return;
+    }
+    (this.bossEl.querySelector('.bname') as HTMLElement).textContent = name;
+    this.bossLag = Math.max(frac, this.bossLag - dt * 0.5);
+    (this.bossEl.querySelector('.bfill') as HTMLElement).style.width = `${frac * 100}%`;
+    (this.bossEl.querySelector('.blag') as HTMLElement).style.width = `${this.bossLag * 100}%`;
   }
 
   setEncounter(wave: string, droids: string) {

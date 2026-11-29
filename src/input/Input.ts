@@ -7,12 +7,17 @@
  *   A / Cross        dodge   (also LB / L1)
  *   RT / R2          ranged sword attack
  *   X / Square       melee sword swing   (also RB / R1)
+ *   Y / Triangle     interact (buy / take)
+ *   B / Circle       special ability
  *   Start / Options  pause / menu
+ * Keyboard extras: E interact · Q ability
  */
 export const GAMEPAD_BINDINGS = {
   dodge: [0, 4],
   ranged: [7],
   melee: [2, 5],
+  interact: [3],
+  ability: [1],
   pause: [9],
   confirm: [0],
 } as const;
@@ -26,6 +31,8 @@ export interface Actions {
   ranged: boolean; // held
   melee: boolean; // held
   pause: boolean; // pressed this frame
+  interact: boolean; // pressed this frame
+  ability: boolean; // pressed this frame
   usingGamepad: boolean;
 }
 
@@ -87,6 +94,8 @@ export class Input {
       ranged: this.mouseButtons.has(0),
       melee: this.mouseButtons.has(2),
       pause: this.pressed.has('Escape'),
+      interact: this.pressed.has('KeyE'),
+      ability: this.pressed.has('KeyQ'),
       usingGamepad: this.lastWasPad,
     };
     if (this.keys.has('KeyW')) a.moveY += 1;
@@ -114,6 +123,8 @@ export class Input {
       a.ranged ||= down(GAMEPAD_BINDINGS.ranged);
       a.melee ||= down(GAMEPAD_BINDINGS.melee);
       a.pause ||= edge(GAMEPAD_BINDINGS.pause);
+      a.interact ||= edge(GAMEPAD_BINDINGS.interact);
+      a.ability ||= edge(GAMEPAD_BINDINGS.ability);
       if (pad.buttons.some((b) => b.pressed)) this.lastWasPad = true;
       this.prevPad = pad.buttons.map((b) => b.pressed);
       a.usingGamepad = this.lastWasPad;

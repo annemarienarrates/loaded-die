@@ -24,16 +24,31 @@ export class EnemyManager {
     private readonly onDamaged: (e: Enemy, amount: number, killed: boolean) => void,
   ) {}
 
+  get context(): EnemyContext {
+    return this.ctx;
+  }
+
   get all(): readonly Enemy[] {
     return this.list;
   }
 
-  spawn(type: string, x: number, z: number): Enemy {
+  spawn(type: string, x: number, z: number, difficulty = 1): Enemy {
     const make = ENEMY_TYPES[type];
     if (!make) throw new Error(`Unknown enemy type "${type}"`);
     const e = make(this.ctx, x, z);
+    if (difficulty !== 1) e.applyDifficulty(difficulty);
     this.list.push(e);
     return e;
+  }
+
+  /** Add an already-built enemy (bosses take extra constructor arguments). */
+  add<T extends Enemy>(e: T): T {
+    this.list.push(e);
+    return e;
+  }
+
+  get boss(): Enemy | undefined {
+    return this.list.find((e) => e.isBoss && e.alive);
   }
 
   update(dt: number, camera: THREE.Camera) {
@@ -67,7 +82,8 @@ export class EnemyManager {
     return false;
   }
 
-  private damage(e: Enemy, amount: number) {
+  /** Deal damage through the normal path (damage numbers, pips, kill tracking). */
+  damage(e: Enemy, amount: number) {
     const killed = e.takeDamage(amount);
     this.onDamaged(e, amount, killed);
   }

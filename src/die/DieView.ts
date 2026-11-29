@@ -27,9 +27,9 @@ function numberTexture(n: number): THREE.CanvasTexture {
   g.fillStyle = '#fff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = `600 ${n >= 10 ? 132 : 150}px "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif`;
-  g.fillText(String(n), 128, 136);
-  if (n === 6 || n === 9) g.fillRect(84, 214, 88, 12); // underline, like a real die
+  g.font = `700 ${n >= 10 ? 150 : 176}px "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif`;
+  g.fillText(String(n), 128, 140);
+  if (n === 6 || n === 9) g.fillRect(80, 224, 96, 14); // underline, like a real die
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -90,6 +90,7 @@ export class DieView {
   private readonly R = CONFIG.die.radius;
   private readonly innerScale: number;
   private time = 0;
+  private readonly contact: THREE.Mesh;
 
   constructor(private readonly scene: THREE.Scene) {
     this.innerScale = 1 - CONFIG.die.plateThickness / (this.R * INRADIUS_RATIO);
@@ -114,6 +115,23 @@ export class DieView {
     this.root.add(this.shakeGroup);
     scene.add(this.root);
 
+    // Soft contact shadow so the die sits on the floor rather than hovering over it.
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(0,0,0,0.85)');
+    grad.addColorStop(0.45, 'rgba(0,0,0,0.55)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    this.contact = new THREE.Mesh(
+      new THREE.PlaneGeometry(this.R * 2.3, this.R * 2.3).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }),
+    );
+    this.contact.renderOrder = 1;
+    scene.add(this.contact);
+
     // Faint void-heart inside the shell: only visible through holes.
     this.core = new THREE.Mesh(
       new THREE.IcosahedronGeometry(this.R * 0.28, 1),
@@ -132,10 +150,10 @@ export class DieView {
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
         transparent: true,
-        color: 0xd9d1bf,
-        roughness: 0.45,
-        metalness: 0.6,
-        emissive: new THREE.Color(0xffb347),
+        color: 0xf4ecd8,
+        roughness: 0.55,
+        metalness: 0.05,
+        emissive: new THREE.Color(0xfff0d0),
         emissiveMap: tex,
         emissiveIntensity: 0,
         polygonOffset: true,
@@ -143,7 +161,7 @@ export class DieView {
         depthWrite: false,
       });
       this.numberMats.push(mat);
-      const size = this.R * 0.42;
+      const size = this.R * 0.58;
       const num = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
       const C = f.centroid.clone().multiplyScalar(this.R);
       const n = f.normal.clone();
@@ -161,6 +179,10 @@ export class DieView {
   setPose(pose: Pose) {
     this.root.position.copy(pose.pos);
     this.root.quaternion.copy(pose.q);
+    const lift = Math.max(0, pose.pos.y - this.R * 0.79);
+    this.contact.position.set(pose.pos.x, 0.015, pose.pos.z);
+    this.contact.scale.setScalar(1 + lift * 0.6);
+    (this.contact.material as THREE.MeshBasicMaterial).opacity = this.root.visible && this.dissolveT < 0 ? Math.max(0.25, 1 - lift * 1.5) : 0;
   }
 
   setActiveFace(face: number, pulse = false) {
@@ -315,7 +337,15 @@ export class DieView {
     // Active number glow; brighter pulse after a flick or change.
     this.activePulse = Math.max(0, this.activePulse - dt * 1.6);
     for (let i = 0; i < this.numberMats.length; i++) {
-      this.numberMats[i].emissiveIntensity = i === this.activeFace ? 0.55 + this.activePulse * 2.2 : 0;
+      const m = this.numberMats[i];
+      if (i === this.activeFace) {
+        m.emissive.setHex(0xffb347);
+        m.emissiveIntensity = 0.9 + this.activePulse * 2.2;
+      } else {
+        // Every number glows faintly so it reads even in shadow.
+        m.emissive.setHex(0xfff0d0);
+        m.emissiveIntensity = 0.32;
+      }
     }
 
     for (const [face, t] of this.restoring) {

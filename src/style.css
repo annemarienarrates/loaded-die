@@ -65,3 +65,34 @@ canvas { display: block; }
 .dmg-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .dmg { position: absolute; left: 0; top: 0; font: 600 26px var(--serif); color: var(--gold); text-shadow: 0 0 8px #000, 0 0 2px #000; will-change: transform; }
 .dmg.big { font-size: 36px; color: #fff2c0; }
+
+.hud-tr .pips { font-size: 26px; color: #fff; text-shadow: 0 0 14px rgba(255,240,210,.35); }
+.hud-tr .pips small { font-size: 12px; letter-spacing: .3em; color: #a79f90; }
+.hud-tr .room { font-size: 12px; letter-spacing: .25em; color: #8a8494; margin: 6px 0 10px; }
+.hud-tr .ability { margin-top: 12px; display: flex; gap: 10px; align-items: center; justify-content: flex-end; font-size: 11px; letter-spacing: .3em; color: #8a8494; }
+.hud-tr .ability .bar { width: 100px; height: 4px; background: #222; }
+.hud-tr .ability .bar i { display: block; height: 100%; background: #6e6a80; }
+.hud-tr .ability.ready .bar i { background: var(--gold); }
+.bossbar { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); width: min(560px, 60vw); text-align: center; display: none; }
+.bossbar.show { display: block; }
+.bossbar .bname { font-size: 16px; letter-spacing: .45em; color: #d9b8ff; margin-bottom: 6px; }
+.bossbar .btrack { position: relative; height: 10px; background: rgba(0,0,0,.7); border: 1px solid #3a2a4a; }
+.bossbar i { position: absolute; left: 0; top: 0; bottom: 0; }
+.bossbar .blag { background: #f4e2c0; }
+.bossbar .bfill { background: linear-gradient(90deg, #6a1fd0, #b05cff); }
+.prompt { position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%); font-size: 18px; letter-spacing: .08em; padding: 8px 18px; background: rgba(0,0,0,.6); border: 1px solid #3a3640; opacity: 0; transition: opacity .15s; }
+.prompt.show { opacity: 1; }
+.prompt b { color: var(--gold); }
+.label-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.wlabel { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; text-shadow: 0 0 8px #000, 0 0 3px #000; will-change: transform; }
+.wlabel b { display: block; font-size: 17px; letter-spacing: .2em; font-weight: 600; }
+.wlabel small { display: block; font-size: 12px; color: #b5ad9e; letter-spacing: .05em; }
+.wlabel.gate b { font-size: 20px; letter-spacing: .35em; }
+.wlabel.offer { background: rgba(8,8,10,.72); border: 1px solid #2c2a33; padding: 6px 12px; }
+.wlabel.offer.hot { border-color: var(--gold); }
+.wlabel.offer.blocked .price { color: #7a5a5a; }
+.wlabel.offer.sold { opacity: .4; background: none; border: none; }
+.wlabel .price { display: block; margin-top: 3px; font-size: 16px; color: #fff; }
+.wlabel .price.free { color: var(--gold); letter-spacing: .2em; font-size: 13px; }
+.fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; }
+.fade.on { opacity: 1; }

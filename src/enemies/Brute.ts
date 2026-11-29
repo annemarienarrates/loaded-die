@@ -30,32 +30,41 @@ export class Brute extends Enemy {
     const dark = this.mat(DROID.dark());
     this.eyeMat = DROID.eye();
 
-    const chest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.2, 1.0), metal);
-    const belly = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.8), dark);
-    belly.position.y = -0.8;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.4, 0.5), dark);
-    head.position.set(0, 0.75, 0.2);
-    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.07, 0.05), this.eyeMat);
-    eye.position.set(0, 0.78, 0.46);
-    this.torso.add(chest, belly, head, eye);
+    // Rounded, heavy silhouette: an egg-shaped hull, dome head, capsule limbs, ball fists.
+    const hull = new THREE.Mesh(new THREE.SphereGeometry(0.85, 32, 24), metal);
+    hull.scale.set(1.05, 0.95, 0.85);
+    const plate = new THREE.Mesh(new THREE.SphereGeometry(0.86, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.32), dark);
+    plate.scale.set(1.06, 0.96, 0.86);
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.08, 12, 40), dark);
+    belt.rotation.x = Math.PI / 2;
+    belt.scale.set(1.05, 0.85, 1);
+    belt.position.y = -0.35;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), dark);
+    head.position.set(0, 0.72, 0.18);
+    const visor = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 8, 24, Math.PI * 0.8), this.eyeMat);
+    visor.rotation.set(0, 0, Math.PI * 0.1);
+    visor.position.set(0, 0.8, 0.22);
+    visor.rotation.x = -0.2;
+    this.torso.add(hull, plate, belt, head, visor);
     for (const side of [-1, 1]) {
       const arm = new THREE.Group();
-      arm.position.set(side * 1.0, 0.35, 0);
-      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.33, 12, 10), dark);
-      const fore = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.1, 0.36), metal);
+      arm.position.set(side * 0.98, 0.3, 0);
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 16), dark);
+      const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.75, 6, 14), metal);
       fore.position.y = -0.65;
-      const fist = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.55), dark);
+      const fist = new THREE.Mesh(new THREE.SphereGeometry(0.4, 24, 18), dark);
+      fist.scale.set(1, 0.9, 1.05);
       fist.position.y = -1.35;
       for (const m of [shoulder, fore, fist]) m.castShadow = true;
       arm.add(shoulder, fore, fist);
       this.arms.push(arm);
       this.torso.add(arm);
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.9, 0.45), dark);
-      leg.position.set(side * 0.4, 0.45, 0);
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.5, 6, 14), dark);
+      leg.position.set(side * 0.42, 0.5, 0);
       leg.castShadow = true;
       this.group.add(leg);
     }
-    for (const m of [chest, belly, head]) m.castShadow = true;
+    for (const m of [hull, plate, head]) m.castShadow = true;
     this.torso.position.y = 1.75;
     this.group.add(this.torso);
 

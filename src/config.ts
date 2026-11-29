@@ -29,8 +29,8 @@ export const CONFIG = {
     tumbles: 3,
     /** Seconds per tumble while dodging. */
     tumbleTime: 0.065,
-    /** Cooldown after a dodge ends. Spec: ~0.5–1 s. */
-    cooldown: 0.65,
+    /** Cooldown after a dodge ends. Shortened from the spec's 0.5–1 s after playtesting. */
+    cooldown: 0.35,
     /** Extra invulnerability after landing, to forgive frame-perfect timing. */
     graceAfter: 0.05,
   },
@@ -104,5 +104,35 @@ export const CONFIG = {
   },
   encounter: {
     pauseBetweenWaves: 1.4,
+  },
+  /** TEMP economy. Pips are the currency: earned per run, lost on death. */
+  economy: {
+    pipsPerKill: { hunter: 4, turret: 5, brute: 12 } as Record<string, number>,
+    challengeBonus: 40,
+    rewardPips: 60,
+    faceRepairBase: 25,
+    faceRepairStep: 15,
+    /** Seconds before dropped pips fly to the die on their own. */
+    pipAutoCollect: 1.6,
+    pipMagnetRange: 4,
+  },
+  /** TEMP permanent-upgrade values. Costs are per level, in pips. */
+  upgrades: {
+    swordEdge: { perLevel: 0.15, costs: [60, 110, 170] },
+    longDodge: { perLevel: 1, costs: [70, 140] },
+    quickDodge: { perLevel: 0.06, costs: [50, 100] },
+    shockwave: { costs: [150], radius: 4.8, damageMultiplier: 1.5, cooldown: 8 },
+  },
+  boss: {
+    radius: 1.9,
+    hoverHeight: 2.4,
+    novaBolts: 18,
+    novaSpeed: 7.5,
+    slamRadius: 3.6,
+    slamWindup: 1.15,
+    volleyShots: 3,
+    windupScalePhase2: 0.75,
+    keepDistance: 6,
+    speed: 2.2,
   },
 } as const;

@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { CONFIG } from '../config';
 import { D20_FACES, orientationWithFaceUp, topFace } from './d20';
 import { DieState } from './DieState';
-import { Pose, Tumble, evaluateTumble, planTumble, restHeight, snapToRest, tumbleEase } from './tumble';
+import { PathLine, Pose, Tumble, evaluateTumble, planTumble, restHeight, snapToRest, tumbleEase } from './tumble';
 
 /**
  * Motion state machine for the Black Die. Deterministic, no rendering.
@@ -48,6 +48,15 @@ export class DieController {
   /** Extra wait before an automatic flick (lets a face-break read before the die hops). */
   private flickHold = 0;
 
+  /** The straight line the die is currently trying to roll along. */
+  private line: PathLine | null = null;
+
+  /** Values that upgrades can change at runtime. */
+  readonly tuning = {
+    dodgeTumbles: CONFIG.dodge.tumbles as number,
+    dodgeCooldown: CONFIG.dodge.cooldown as number,
+  };
+
   private flickFrom = new Quaternion();
   private flickTo = new Quaternion();
 
@@ -71,7 +80,7 @@ export class DieController {
 
   /** 0 → ready, 1 → just used. For the HUD. */
   get dodgeCooldownFraction(): number {
-    return Math.max(0, this.cooldown / CONFIG.dodge.cooldown);
+    return Math.max(0, this.cooldown / this.tuning.dodgeCooldown);
   }
 
   /** Face physically on top right now (may differ from the active face while walking). */
@@ -94,6 +103,7 @@ export class DieController {
 
   teleport(x: number, z: number) {
     this.pose.pos.set(x, restHeight(this.radius), z);
+    this.line = null;
   }
 
   update(dt: number, input: ControlInput) {
@@ -125,7 +135,7 @@ export class DieController {
       case 'rolling': {
         // A buffered dodge hurries the current step so dodge feels instant.
         const speedUp = this.dodgeBuffered && this.cooldown <= 0 ? 4 : 1;
-        this.advance((dt * speedUp) / CONFIG.movement.normalTumbleTime);
+        this.advance((dt * speedUp) / (CONFIG.movement.normalTumbleTime * this.tumble!.timeScale));
         if (this.progress >= 1) {
           this.finishTumble(false);
           if (this.tryStartDodge(input)) break;
@@ -136,7 +146,7 @@ export class DieController {
       }
 
       case 'dodging':
-        this.advance(dt / CONFIG.dodge.tumbleTime);
+        this.advance(dt / (CONFIG.dodge.tumbleTime * this.tumble!.timeScale));
         if (this.progress >= 1) {
           this.finishTumble(true);
           this.dodgeLeft--;
@@ -177,14 +187,19 @@ export class DieController {
     this.dodgeBuffered = false;
     const dir = input.move.lengthSq() > 1e-4 ? input.move : this.facing;
     this.dodgeDir.set(dir.x, 0, dir.z).normalize();
-    this.dodgeLeft = CONFIG.dodge.tumbles;
+    this.dodgeLeft = this.tuning.dodgeTumbles;
     this.events.onDodgeStart?.();
     this.startTumble(this.dodgeDir, true);
     return true;
   }
 
   private startTumble(dir: Vector3, dodge: boolean) {
-    this.tumble = planTumble(this.pose, dir, this.radius);
+    const flat = new Vector3(dir.x, 0, dir.z).normalize();
+    // Start a fresh line whenever the heading changes noticeably (or we were standing still).
+    if (!this.line || this.state === 'idle' || this.state === 'flicking' || this.line.dir.dot(flat) < Math.cos(0.2)) {
+      this.line = { origin: this.pose.pos.clone(), dir: flat };
+    }
+    this.tumble = planTumble(this.pose, flat, this.radius, this.line);
     this.progress = 0;
     this.state = dodge ? 'dodging' : 'rolling';
     this.facing.set(dir.x, 0, dir.z).normalize();
@@ -193,7 +208,7 @@ export class DieController {
   private advance(dp: number) {
     if (!this.tumble) return;
     this.progress = Math.min(1, this.progress + dp);
-    evaluateTumble(this.tumble, tumbleEase(this.progress), this.pose);
+    evaluateTumble(this.tumble, tumbleEase(this.progress), this.pose, this.radius);
   }
 
   private finishTumble(dodge: boolean) {
@@ -205,7 +220,7 @@ export class DieController {
 
   private endDodge() {
     const changed = this.die.dodgeLanded(this.visibleTopFace);
-    this.cooldown = CONFIG.dodge.cooldown;
+    this.cooldown = this.tuning.dodgeCooldown;
     this.grace = CONFIG.dodge.graceAfter;
     this.events.onDodgeEnd?.(changed);
   }
@@ -220,6 +235,7 @@ export class DieController {
 
   private goIdle() {
     this.state = 'idle';
+    this.line = null;
     this.idleTime = 0;
   }
 

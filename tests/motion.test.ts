@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { CONFIG } from '../src/config';
-import { D20_FACES, bottomFace, faceByNumber, worldNormal } from '../src/die/d20';
+import { D20_FACES, D20_VERTICES, bottomFace, faceByNumber, worldNormal } from '../src/die/d20';
 import { DieController } from '../src/die/DieController';
 import { DieState } from '../src/die/DieState';
-import { planTumble, evaluateTumble, restHeight, snapToRest } from '../src/die/tumble';
+import { planTumble, evaluateTumble, restHeight, rollTargets, snapToRest } from '../src/die/tumble';
 
 const DT = 1 / 120;
 const none = () => ({ move: new Vector3(), dodge: false });
@@ -20,20 +20,60 @@ function run(ctl: DieController, seconds: number, input = none) {
 }
 
 describe('tumble physics', () => {
-  it('each tumble lands flat on an edge-neighbour of the previous bottom face', () => {
+  it('offers 3 edge rolls and 6 corner rolls from every face', () => {
+    for (const f of D20_FACES) {
+      const t = rollTargets(f.index);
+      expect(t.filter((x) => !x.corner)).toHaveLength(3);
+      expect(t.filter((x) => x.corner)).toHaveLength(6);
+      for (const x of t.filter((x) => !x.corner)) expect(f.neighbors).toContain(x.face);
+    }
+  });
+
+  it('each roll lands exactly flat on a face that shared an edge or corner', () => {
     const { ctl } = make();
     const r = CONFIG.die.radius;
-    for (let i = 0; i < 40; i++) {
+    let corners = 0;
+    for (let i = 0; i < 80; i++) {
       const dir = new Vector3(Math.cos(i * 1.7), 0, Math.sin(i * 1.7));
       const before = bottomFace(ctl.pose.q);
       const t = planTumble(ctl.pose, dir, r);
+      if (t.corner) corners++;
+      // Mid-roll nothing goes through the floor.
+      for (const p of [0.25, 0.5, 0.75]) {
+        const mid = { q: ctl.pose.q.clone(), pos: ctl.pose.pos.clone() };
+        evaluateTumble(t, p, mid, r);
+        for (const v of D20_VERTICES) {
+          expect(mid.pos.y + v.clone().multiplyScalar(r).applyQuaternion(mid.q).y).toBeGreaterThan(-1e-6);
+        }
+      }
       evaluateTumble(t, 1, ctl.pose);
       // Before snapping, the landing must already be essentially exact.
       expect(worldNormal(t.toBottom, ctl.pose.q).y).toBeCloseTo(-1, 5);
       expect(ctl.pose.pos.y).toBeCloseTo(restHeight(r), 5);
       const after = snapToRest(ctl.pose, r);
       expect(after).toBe(t.toBottom);
-      expect(D20_FACES[before].neighbors).toContain(after);
+      const shared = D20_FACES[after].vertexIds.filter((v) => D20_FACES[before].vertexIds.includes(v));
+      expect(shared.length).toBeGreaterThanOrEqual(1);
+    }
+    expect(corners).toBeGreaterThan(0); // corner rolls actually get used
+  });
+
+  it('holds a straight line in any direction', () => {
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2 + 0.1;
+      const dir = new Vector3(Math.cos(a), 0, Math.sin(a));
+      const { ctl } = make();
+      const line = { origin: ctl.pose.pos.clone(), dir: dir.clone() };
+      let maxLateral = 0;
+      for (let i = 0; i < 30; i++) {
+        evaluateTumble(planTumble(ctl.pose, dir, CONFIG.die.radius, line), 1, ctl.pose);
+        snapToRest(ctl.pose, CONFIG.die.radius);
+        const lat = Math.abs(ctl.pose.pos.x * dir.z - ctl.pose.pos.z * dir.x);
+        maxLateral = Math.max(maxLateral, lat);
+      }
+      const forward = ctl.pose.pos.x * dir.x + ctl.pose.pos.z * dir.z;
+      expect(forward).toBeGreaterThan(14);
+      expect(maxLateral).toBeLessThan(0.2);
     }
   });
 
@@ -85,7 +125,8 @@ describe('normal movement vs dodge', () => {
     }
     expect(landed).toBe(expectedTumbles);
     expect(wasInvulnerableEveryDodgeFrame).toBe(true);
-    expect(dodgeFrames * DT).toBeLessThan(expectedTumbles * CONFIG.dodge.tumbleTime + 0.05);
+    // Corner rolls take up to ~1.7× an edge roll.
+    expect(dodgeFrames * DT).toBeLessThan(expectedTumbles * CONFIG.dodge.tumbleTime * 1.75 + 0.05);
     // Active face is whatever ended on top (it is intact).
     expect(state.activeFace).toBe(ctl2.visibleTopFace);
     void ctl;
@@ -126,14 +167,31 @@ describe('normal movement vs dodge', () => {
 });
 
 describe('health and attack number rules', () => {
-  it('each hit destroys exactly the active face; attack drops to lowest survivor', () => {
+  it('each hit destroys exactly the active face, then re-rolls to a random survivor', () => {
     const state = new DieState(faceByNumber(17).index);
     expect(state.takeHit()).toBe(faceByNumber(17).index);
     expect(state.facesRemaining).toBe(19);
-    expect(state.activeNumber).toBe(1);
-    state.takeHit(); // destroys the 1
-    expect(state.activeNumber).toBe(2);
-    expect(state.isIntact(faceByNumber(1).index)).toBe(false);
+    expect(state.activeNumber).not.toBe(17);
+    expect(state.isIntact(state.activeFace)).toBe(true);
+    const second = state.activeFace;
+    expect(state.takeHit()).toBe(second);
+    expect(state.isIntact(second)).toBe(false);
+  });
+
+  it('the re-roll is uniform over surviving faces (not biased low)', () => {
+    let seed = 7;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const counts = new Array(21).fill(0);
+    for (let run = 0; run < 4000; run++) {
+      const s = new DieState(faceByNumber(20).index, rng);
+      s.takeHit();
+      counts[s.activeNumber]++;
+    }
+    expect(counts[20]).toBe(0);
+    for (let n = 1; n <= 19; n++) {
+      expect(counts[n]).toBeGreaterThan(130); // ~210 expected each
+      expect(counts[n]).toBeLessThan(300);
+    }
   });
 
   it('active face is never a hole; dies at zero faces', () => {
@@ -154,7 +212,7 @@ describe('health and attack number rules', () => {
 
   it('healing restores most-recent losses, keeps numbers, caps at 20', () => {
     const state = new DieState(faceByNumber(20).index);
-    state.takeHit(); // 20 gone, active -> 1
+    state.takeHit(); // 20 gone, active re-rolls
     const restored = state.restoreFaces(4);
     expect(restored).toEqual([faceByNumber(20).index]); // only 1 was missing: rest wasted
     expect(state.facesRemaining).toBe(20);

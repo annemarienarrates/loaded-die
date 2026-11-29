@@ -7,6 +7,9 @@ export class CameraRig {
   pitch = 0.42;
   private readonly target = new THREE.Vector3();
   private shake = 0;
+  /** Pull the camera back for big rooms (bosses). */
+  zoom = 1;
+  private currentZoom = 1;
 
   constructor(readonly camera: THREE.PerspectiveCamera) {}
 
@@ -38,7 +41,8 @@ export class CameraRig {
     this.target.x += (follow.x - this.target.x) * k;
     this.target.z += (follow.z - this.target.z) * k;
     this.target.y = CONFIG.camera.lookHeight;
-    const d = CONFIG.camera.distance;
+    this.currentZoom += (this.zoom - this.currentZoom) * Math.min(1, dt * 2);
+    const d = CONFIG.camera.distance * this.currentZoom;
     const horiz = Math.cos(this.pitch) * d;
     this.camera.position.set(
       this.target.x + Math.sin(this.yaw) * horiz,

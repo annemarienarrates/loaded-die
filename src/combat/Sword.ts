@@ -66,6 +66,8 @@ export class Sword {
   private readonly swingDir = new THREE.Vector3();
   private thrust = 0;
   private trailAge = 1;
+  /** Permanent-upgrade multiplier on top of the attack number. */
+  damageScale = 1;
 
   constructor(
     private readonly projectiles: Projectiles,
@@ -165,7 +167,7 @@ export class Sword {
     this.swingT = 0;
     this.swingResolved = false;
     this.swingDir.copy(facing).setY(0).normalize();
-    this.swingDamage = swordDamage(attackNumber, CONFIG.sword.meleeMultiplier);
+    this.swingDamage = swordDamage(attackNumber, CONFIG.sword.meleeMultiplier * this.damageScale);
     this.meleeCd = CONFIG.sword.meleeCooldown;
     this.yaw = Math.atan2(-facing.x, -facing.z);
     this.trailAge = 0;
@@ -193,7 +195,7 @@ export class Sword {
       mesh,
       vel: dir.multiplyScalar(CONFIG.sword.rangedSpeed),
       radius: CONFIG.sword.rangedRadius,
-      damage: swordDamage(attackNumber, CONFIG.sword.rangedMultiplier),
+      damage: swordDamage(attackNumber, CONFIG.sword.rangedMultiplier * this.damageScale),
       lifetime: CONFIG.sword.rangedLifetime,
     });
   }

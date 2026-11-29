@@ -16,6 +16,8 @@ export interface EnemyContext {
   /** Attempt to hit the die. Returns false if it was dodged / invulnerable. */
   hitPlayer(): boolean;
   shake(amount: number): void;
+  /** Bring in reinforcements (normalised room coordinates). Bosses use this. */
+  summon(type: string, u: number, v: number): void;
 }
 
 export const DROID = {
@@ -72,6 +74,8 @@ export abstract class Enemy implements EnemyHandle {
   abstract readonly type: string;
   /** Turrets set this false: they don't get pushed around. */
   readonly movable: boolean = true;
+  /** Bosses set this true: they show a screen-wide bar instead of a floating one. */
+  readonly isBoss: boolean = false;
   readonly group = new THREE.Group();
   /** Parts that flash white on hit and go into the debris pile on death. */
   protected readonly body: THREE.MeshStandardMaterial[] = [];
@@ -85,7 +89,7 @@ export abstract class Enemy implements EnemyHandle {
     protected readonly ctx: EnemyContext,
     x: number,
     z: number,
-    readonly maxHp: number,
+    public maxHp: number,
     readonly radius: number,
     barHeight: number,
   ) {
@@ -133,6 +137,17 @@ export abstract class Enemy implements EnemyHandle {
       return true;
     }
     return false;
+  }
+
+  /** Scale health for harder levels. Call right after spawning. */
+  applyDifficulty(k: number) {
+    this.maxHp = Math.max(1, Math.round(this.maxHp * k));
+    this.hp = this.maxHp;
+  }
+
+  /** Bosses hide the floating bar (they get a big one on the HUD). */
+  protected hideBar() {
+    this.bar.group.visible = false;
   }
 
   update(dt: number, camera: THREE.Camera) {

@@ -3,6 +3,7 @@ import { CONFIG } from '../config';
 /**
  * A finite set of waves for one combat room. No endless spawning: when the last
  * wave's droids are all destroyed the encounter is cleared, permanently.
+ * Spawn x/z are normalised (−1…1); the room maps them into its floor shape.
  * Pure logic — it only calls `spawn` and asks handles whether they're alive.
  */
 export interface SpawnDef {
